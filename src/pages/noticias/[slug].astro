@@ -1,0 +1,70 @@
+---
+import { supabase } from '../../lib/supabase';
+import Layout from '../../layouts/Layout.astro';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { TABLES } from '../../guideConfig'; // 1. IMPORTAMOS LA CONFIGURACIÓN
+
+// 2. CONFIGURAMOS LA PÁGINA COMO DINÁMICA (SSR)
+export const prerender = false;
+// Se elimina getStaticPaths, ya que no es necesario en modo SSR
+
+const { slug } = Astro.params;
+
+// 3. USAMOS LA VARIABLE PARA LA CONSULTA
+const { data: article } = await supabase
+    .from(TABLES.posts)
+    .select('*')
+    .eq('slug', slug)
+    .single();
+
+if (!article) {
+    return Astro.redirect('/404');
+}
+
+const getTagColor = (tag: string) => {
+    switch (tag) {
+        case 'promociones': return '#1d4ed8';
+        case 'eventos': return '#7e22ce';
+        case 'destacadas': return '#b45309';
+        case 'entrevistas': return '#15803d';
+        default: return '#4b5563';
+    }
+}
+const tagColor = getTagColor(article.tag);
+const dateToFormat = article.published_at || article.created_at;
+const formattedDate = format(new Date(dateToFormat), "d MMMM, yyyy", { locale: es });
+---
+<Layout title={article.title} description={article.summary || article.title}>
+<main class="main-container">
+    {article.cover_image_url && (
+        <img class="cover-image" src={article.cover_image_url} alt={`Imagen de portada para ${article.title}`} />
+    )}
+    <article class="article-content">
+        <div class="article-header">
+            <div class="tag" style={`background-color: ${tagColor};`}>
+                {article.tag.charAt(0).toUpperCase() + article.tag.slice(1)}
+            </div>
+            <h1 class="title">{article.title}</h1>
+            <p class="meta">
+                <time datetime={dateToFormat}>{formattedDate}</time>
+            </p>
+        </div>
+        <div class="divider"></div>
+        <div class="body-content" set:html={article.body} />
+    </article>
+</main>
+</Layout>
+<style>
+.main-container { max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+.cover-image { width: 100%; height: auto; max-height: 400px; object-fit: cover; border-radius: 0.75rem; margin-bottom: 2rem; }
+.article-header { text-align: center; margin-bottom: 2rem; }
+.tag { display: inline-block; padding: 0.25rem 0.75rem; color: white; border-radius: 9999px; font-weight: 600; font-size: 0.875rem; margin-bottom: 1rem; }
+.title { font-size: 3rem; font-weight: 800; color: #111827; line-height: 1.2; }
+.meta { color: #4b5563; margin-top: 1rem; font-weight: 500; }
+.divider { border-top: 1px solid #e5e7eb; margin: 2rem 0; }
+.body-content { font-size: 1.125rem; line-height: 1.8; color: #374151; }
+.body-content h2 { font-size: 1.75rem; margin-top: 2em; margin-bottom: 1em; }
+.body-content p { margin-bottom: 1em; }
+.body-content a { color: var(--color-primary); text-decoration: underline; }
+</style>

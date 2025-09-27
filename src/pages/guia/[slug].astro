@@ -1,0 +1,73 @@
+---
+import { supabase } from '../../lib/supabase';
+import Layout from '../../layouts/Layout.astro';
+import { TABLES } from '../../guideConfig'; // <-- 1. IMPORTAMOS LA CONFIGURACIÓN
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+
+// 2. USAMOS LA VARIABLE EN LAS CONSULTAS
+const { data: parentCategory, error } = await supabase
+    .from(TABLES.categories)
+    .select('id, name')
+    .eq('slug', slug)
+    .single();
+
+if (!parentCategory) {
+    return Astro.redirect('/404');
+}
+
+const { data: subcategories } = await supabase
+    .from(TABLES.categories)
+    .select('name, slug, type')
+    .eq('parent_id', parentCategory.id)
+    .order('name', { ascending: true });
+---
+<Layout title={`Especialidades de ${parentCategory.name}`} description={`Lista de especialidades y servicios para ${parentCategory.name}.`}>
+    <div class="main-container">
+        <header class="page-header">
+            <a href="/" class="back-link">&larr; Volver a Categorías Principales</a>
+            <h1>{parentCategory.name}</h1>
+            <p>Selecciona una especialidad o rubro para continuar.</p>
+        </header>
+
+        <main class="card-list">
+            {subcategories && subcategories.length > 0 ? (
+                subcategories.map(sub => {
+                    const link = sub.type === 'PROFESSIONAL' 
+                        ? `/especialidad/${sub.slug}` 
+                        : `/rubro/${sub.slug}`;
+
+                    return (
+                        <a href={link} class="card-link">
+                            <div class="card">
+                                <span>{sub.name}</span>
+                                <span class="arrow">&rarr;</span>
+                            </div>
+                        </a>
+                    )
+                })
+            ) : (
+                <p class="no-results">Próximamente encontrarás especialidades en esta categoría.</p>
+            )}
+        </main>
+    </div>
+</Layout>
+
+<style>
+/* Los estilos se mantienen exactamente iguales, sin cambios. */
+.main-container { max-width: 800px; margin: 0 auto; padding: 2rem 1rem; }
+.page-header { text-align: center; margin-bottom: 3rem; }
+.back-link { display: inline-block; margin-bottom: 1.5rem; color: var(--color-primary); text-decoration: none; font-weight: 500; }
+.back-link:hover { text-decoration: underline; }
+h1 { font-size: 3rem; font-weight: 800; color: #111827; margin-bottom: 0.5rem; }
+.page-header p { font-size: 1.125rem; color: #4b5563; }
+.card-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.card { background-color: white; padding: 1.25rem 1.5rem; border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid var(--color-border); display: flex; justify-content: space-between; align-items: center; transition: all 0.2s ease-in-out; }
+.card-link { text-decoration: none; color: inherit; }
+.card-link:hover .card { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.07); border-color: var(--color-primary); }
+.card span { font-size: 1rem; font-weight: 600; }
+.arrow { font-size: 1.5rem; color: #9ca3af; }
+.no-results { text-align: center; font-size: 1rem; color: var(--color-text-muted); padding: 2rem; background-color: #f3f4f6; border-radius: 0.75rem; }
+</style>

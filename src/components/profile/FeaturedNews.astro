@@ -1,0 +1,27 @@
+---
+// src/components/profile/FeaturedNews.astro
+import ArticleCard from '../ArticleCard.astro';
+const { news } = Astro.props;
+---
+{ news.length > 0 && (
+    <section class="section">
+        <h2 class="section-title">Noticias Destacadas</h2>
+        <div class="news-carousel">
+            {news.map((article: any) => (
+                <div class="news-item">
+                    <ArticleCard article={article} />
+                </div>
+            ))}
+        </div>
+    </section>
+)}
+<style>
+.section { margin-bottom: 2.5rem; }
+.section-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; }
+.news-carousel { display: flex; gap: 1.5rem; overflow-x: auto; padding-bottom: 1rem; }
+.news-item { flex: 0 0 320px; }
+/* Estilo para que el ArticleCard se ajuste bien */
+.news-item :global(.card) {
+    height: 100%;
+}
+</style>

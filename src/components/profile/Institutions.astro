@@ -1,0 +1,28 @@
+---
+// src/components/profile/Institutions.astro
+import InstitutionCard from '../InstitutionCard.astro'; // ¡Importamos tu componente!
+const { institutions } = Astro.props;
+---
+{ institutions && institutions.length > 0 && (
+    <section class="section">
+        <h2 class="section-title">Instituciones Asociadas</h2>
+        <div class="institutions-list">
+            {institutions.map((item: any) => (
+                // --- INICIO DE LA MODIFICACIÓN ---
+                // En lugar de un enlace simple, ahora usamos tu componente InstitutionCard.
+                // Le pasamos el objeto 'institution' anidado.
+                <InstitutionCard institution={item.institution} />
+                // --- FIN DE LA MODIFICACIÓN ---
+            ))}
+        </div>
+    </section>
+)}
+<style>
+.section { margin-bottom: 2.5rem; }
+.section-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; }
+.institutions-list {
+    display: grid;
+    grid-template-columns: 1fr; /* Una tarjeta por fila */
+    gap: 1rem;
+}
+</style>

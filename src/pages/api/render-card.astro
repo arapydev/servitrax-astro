@@ -1,0 +1,30 @@
+---
+// src/pages/api/render-card.astro
+import ProfessionalCard from '../../components/ProfessionalCard.astro';
+import InstitutionCard from '../../components/InstitutionCard.astro';
+
+if (Astro.request.method !== 'POST') {
+  return new Response('Method Not Allowed', { status: 405 });
+}
+
+try {
+  const data = await Astro.request.json();
+  const { result_type } = data;
+
+  // Renderizamos el componente apropiado directamente en el cuerpo de la respuesta.
+  // Astro se encargará de convertirlo a HTML.
+  if (result_type === 'professional') {
+    return Astro.slots.render(ProfessionalCard, { professional: data });
+  } else if (result_type === 'institution') {
+    return Astro.slots.render(InstitutionCard, { institution: data });
+  } else {
+    // Si el tipo de resultado no es válido, devolvemos un error.
+    return new Response('Invalid result_type', { status: 400 });
+  }
+
+} catch (error) {
+  // Este bloque se ejecutará si el JSON está mal formado (como antes).
+  console.error('API Error: Could not parse JSON body or render component.', error);
+  return new Response('Bad Request or Internal Server Error', { status: error instanceof SyntaxError ? 400 : 500 });
+}
+---

@@ -1,0 +1,25 @@
+---
+// src/components/profile/SocialLinks.astro
+const { socialLinks } = Astro.props;
+const links = socialLinks ? Object.entries(socialLinks).filter(([_, val]) => val) : [];
+---
+{ links.length > 0 && (
+    <section class="section">
+        <h2 class="section-title">Sígueme en mis redes</h2>
+        <div class="social-links-list">
+            {links.map(([key, value]) => (
+                <a href={value as string} target="_blank" rel="noopener noreferrer" class="social-link" title={key}>
+                    {key.charAt(0).toUpperCase()}
+                </a>
+            ))}
+        </div>
+    </section>
+)}
+<style>
+/* ... (estilos de sección) ... */
+.section { margin-bottom: 2.5rem; }
+.section-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; }
+.social-links-list { display: flex; flex-wrap: wrap; gap: 1rem; }
+.social-link { display: flex; justify-content: center; align-items: center; width: 40px; height: 40px; border-radius: 50%; background-color: var(--color-primary); color: white; text-decoration: none; font-size: 1.25rem; font-weight: bold; transition: transform 0.2s; }
+.social-link:hover { transform: scale(1.1); }
+</style>

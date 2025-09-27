@@ -1,0 +1,124 @@
+---
+import { supabase } from '../../lib/supabase';
+import Layout from '../../layouts/Layout.astro';
+import BackLink from '../../components/BackLink.astro';
+import InstitutionHeader from '../../components/profile/InstitutionHeader.astro';
+import AboutMe from '../../components/profile/AboutMe.astro';
+import Staff from '../../components/profile/Staff.astro';
+import FeaturedNews from '../../components/profile/FeaturedNews.astro';
+import Gallery from '../../components/profile/Gallery.astro';
+import Credentials from '../../components/profile/Credentials.astro';
+import ContactInfo from '../../components/profile/ContactInfo.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { TABLES } from '../../guideConfig';
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+
+const selectQuery = `
+    *,
+    staff: ${TABLES.staff_associations}!institution_id(
+        professional: ${TABLES.profiles}!professional_id(
+            *,
+            specialties_list: ${TABLES.profile_categories}(categories(name))
+        )
+    )
+`;
+
+const { data, error } = await supabase
+    .from(TABLES.profiles)
+    .select(selectQuery)
+    .eq('slug', slug)
+    .eq('type', 'INSTITUTION')
+    .single();
+
+if (error || !data) {
+    console.error("Error fetching institution profile:", error?.message);
+    return Astro.redirect('/404');
+}
+const institution: any = data;
+
+const { data: products } = await supabase
+    .from(TABLES.products)
+    .select('*')
+    .eq('profile_id', institution.id)
+    .eq('is_featured', true);
+
+const { data: news } = await supabase
+    .from(TABLES.posts)
+    .select('*')
+    .eq('featured_profile_id', institution.id)
+    .eq('status', 'published')
+    .limit(5);
+
+const isPremium = institution.listing_level === 'premium';
+---
+<Layout 
+    title={institution.name} 
+    description={institution.bio || `Perfil de la institución ${institution.name}`}
+    ogImage={institution.avatar_url}
+    ogUrl={Astro.url.href}
+>
+    <div class="main-container">
+        <main class="profile-card">
+            <BackLink />
+            
+            <InstitutionHeader institution={institution} />
+            <div class="divider"></div>
+
+            <AboutMe details={institution} />
+            <ContactInfo details={institution} />
+            
+            <Staff professionals={institution.staff} />
+            
+            {products && products.length > 0 && (
+                <section class="section">
+                    <div class="section-header">
+                        <h2 class="section-title">Productos Destacados</h2>
+                        <a href={`/instituciones/${institution.slug}/catalogo`} class="catalog-link">Ver catálogo completo &rarr;</a>
+                    </div>
+                    <div class="product-grid">
+                        {/* --- INICIO DEL ÚNICO CAMBIO --- */}
+                        {/* Le pasamos las props que faltaban al componente */}
+                        {products.map(product => <ProductCard product={product} profileSlug={institution.slug} profileType={institution.type} />)}
+                        {/* --- FIN DEL ÚNICO CAMBIO --- */}
+                    </div>
+                </section>
+            )}
+
+            {isPremium && <FeaturedNews news={news || []} />}
+            
+            <Gallery details={institution} />
+            <Credentials credentials={institution.credentials || []} />
+
+        </main>
+    </div>
+</Layout>
+
+<style>
+.main-container { display: flex; justify-content: center; padding: 2rem 1rem; }
+.profile-card { width: 100%; max-width: 800px; background-color: var(--color-surface); border-radius: 1rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); padding: 2.5rem; }
+.divider { margin: 2.5rem 0; border: 0; border-top: 1px solid var(--color-border); }
+.section { margin-bottom: 2.5rem; }
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 1rem;
+}
+.section-title { font-size: 1.5rem; font-weight: 700; color: var(--color-text-base); }
+.catalog-link {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-primary);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+.catalog-link:hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+}
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem; }
+@media (max-width: 640px) { .profile-card { padding: 1.5rem; } }
+</style>

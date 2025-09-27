@@ -1,0 +1,71 @@
+---
+// src/components/InstallButton.astro
+---
+<button id="pwa-install-button" class="pwa-install-btn" style="display: none;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="icon">
+        <path d="M5 20h14v-2H5v2zm7-18L5 9h4v6h6V9h4l-7-7z"/>
+    </svg>
+    Instalar Aplicación
+</button>
+
+<script>
+    interface BeforeInstallPromptEvent extends Event {
+        readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+        prompt(): Promise<void>;
+    }
+
+    const installButton = document.getElementById('pwa-install-button');
+    let deferredPrompt: BeforeInstallPromptEvent | null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e as BeforeInstallPromptEvent;
+        if (installButton) {
+            installButton.style.display = 'inline-flex';
+        }
+    });
+
+    if (installButton) {
+        installButton.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            installButton.style.display = 'none';
+        });
+    }
+
+    window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        if (installButton) {
+            installButton.style.display = 'none';
+        }
+    });
+</script>
+
+<style>
+.pwa-install-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1.5rem;
+    border: none;
+    background-color: var(--color-primary);
+    color: var(--color-surface);
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 1.5rem; /* Espacio para separarlo del contenido */
+}
+.pwa-install-btn:hover {
+    background-color: var(--color-primary-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+.icon {
+    width: 1.25em;
+    height: 1.25em;
+}
+</style>

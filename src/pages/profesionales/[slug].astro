@@ -1,0 +1,126 @@
+---
+import { supabase } from '../../lib/supabase';
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/profile/Header.astro';
+import Actions from '../../components/profile/Actions.astro';
+import AboutMe from '../../components/profile/AboutMe.astro';
+import ContactInfo from '../../components/profile/ContactInfo.astro';
+import Institutions from '../../components/profile/Institutions.astro';
+import Credentials from '../../components/profile/Credentials.astro';
+import SocialLinks from '../../components/profile/SocialLinks.astro';
+import FeaturedNews from '../../components/profile/FeaturedNews.astro';
+import Gallery from '../../components/profile/Gallery.astro';
+import BackLink from '../../components/BackLink.astro';
+import { TABLES } from '../../guideConfig';
+import ProductCard from '../../components/ProductCard.astro';
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+
+const selectQuery = `
+    *,
+    specialties: ${TABLES.profile_categories}(categories (id, name, slug)),
+    institutions: ${TABLES.staff_associations}!professional_id(institution: ${TABLES.profiles}!institution_id(id, name, slug, avatar_url, city, listing_level))
+`;
+
+const { data, error } = await supabase
+    .from(TABLES.profiles)
+    .select(selectQuery)
+    .eq('slug', slug)
+    .eq('type', 'PROFESSIONAL')
+    .single();
+    
+if (error || !data) {
+    console.error("Error fetching professional profile:", error?.message);
+    return Astro.redirect('/404');
+}
+const profile: any = data;
+
+const { data: news } = await supabase
+    .from(TABLES.posts)
+    .select('*')
+    .eq('featured_profile_id', profile.id)
+    .eq('status', 'published')
+    .limit(5);
+
+const { data: services } = await supabase
+    .from(TABLES.products)
+    .select('*')
+    .eq('profile_id', profile.id)
+    .eq('is_featured', true);
+
+const listingLevel = profile.listing_level || 'simple';
+const isPlusOrPremium = listingLevel === 'plus' || listingLevel === 'premium';
+const isPremium = listingLevel === 'premium';
+---
+<Layout 
+    title={profile.name} 
+    description={profile.bio || `Perfil profesional de ${profile.name}`}
+    ogImage={profile.avatar_url}
+    ogUrl={Astro.url.href}
+>
+    <div class="main-container">
+        <main class="profile-card">
+            <BackLink />
+            <Header profile={profile} details={profile} specialties={profile.specialties} />
+            <Actions details={profile} />
+            <AboutMe details={profile} />
+            <ContactInfo details={profile} />
+            
+            {services && services.length > 0 && (
+                <section class="section">
+                    <div class="section-header">
+                        <h2 class="section-title">Servicios Destacados</h2>
+                        <a href={`/profesionales/${profile.slug}/catalogo`} class="catalog-link">Ver catálogo completo &rarr;</a>
+                    </div>
+                    <div class="product-grid">
+                        {/* --- INICIO DE LA ÚNICA MODIFICACIÓN --- */}
+                        {/* Le pasamos las props 'profileSlug' y 'profileType' al componente */}
+                        {services.map(service => <ProductCard product={service} profileSlug={profile.slug} profileType={profile.type} />)}
+                        {/* --- FIN DE LA ÚNICA MODIFICACIÓN --- */}
+                    </div>
+                </section>
+            )}
+
+            {isPlusOrPremium && (
+                <>
+                    <Institutions institutions={profile.institutions} />
+                    <Credentials credentials={profile.credentials || []} />
+                    <SocialLinks socialLinks={profile.social_media_links} />
+                </>
+            )}
+            {isPremium && (
+                <>
+                    <FeaturedNews news={news || []} />
+                    <Gallery details={profile} />
+                </>
+            )}
+        </main>
+    </div>
+</Layout>
+<style>
+.main-container { display: flex; justify-content: center; padding: 2rem 1rem; background-color: var(--color-background); }
+.profile-card { width: 100%; max-width: 800px; background-color: var(--color-surface); border-radius: 1rem; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); padding: 2.5rem; }
+.section { margin-bottom: 2.5rem; }
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 1rem;
+}
+.section-title { font-size: 1.5rem; font-weight: 700; color: var(--color-text-base); }
+.catalog-link {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-primary);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+.catalog-link:hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+}
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem; }
+@media (max-width: 640px) { .profile-card { padding: 1.5rem; } }
+</style>

@@ -1,0 +1,57 @@
+---
+// src/components/BottomNavbar.astro
+const { pathname } = Astro.url;
+const isActive = (path: string) => pathname === path || (path !== '/' && pathname.startsWith(path));
+---
+<nav class="bottom-navbar">
+    <a href="/" class:list={["nav-item", { active: isActive('/') }]}>
+        <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M10 20v-6h4v6h5v-8h3L12 3L2 12h3v8h5z"/></svg>
+        <span>Inicio</span>
+    </a>
+    <a href="/buscar" class:list={["nav-item", { active: isActive('/buscar') }]}>
+        <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5A6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5S14 7.01 14 9.5S11.99 14 9.5 14z"/></svg>
+        <span>Buscar</span>
+    </a>
+    <a href="/noticias" class:list={["nav-item", { active: isActive('/noticias') }]}>
+        <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
+        <span>Noticias</span>
+    </a>
+</nav>
+<style>
+.bottom-navbar {
+    display: none; /* Oculto por defecto en escritorio */
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background-color: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    box-shadow: 0 -2px 5px rgba(0,0,0,0.05);
+    justify-content: space-around;
+    align-items: center;
+    z-index: 100;
+}
+.nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    text-decoration: none;
+    color: var(--color-text-muted);
+    transition: color 0.2s;
+}
+.nav-item.active {
+    color: var(--color-primary);
+}
+.icon { width: 24px; height: 24px; margin-bottom: 2px; }
+.nav-item span { font-size: 0.75rem; font-weight: 600; }
+
+/* Se muestra solo en móviles */
+@media (max-width: 768px) {
+    .bottom-navbar {
+        display: flex;
+    }
+}
+</style>

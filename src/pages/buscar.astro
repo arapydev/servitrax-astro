@@ -1,0 +1,161 @@
+---
+import { supabase } from '../lib/supabase';
+import Layout from '../layouts/Layout.astro';
+import ProfessionalCard from '../components/ProfessionalCard.astro';
+import InstitutionCard from '../components/InstitutionCard.astro';
+import { TABLES } from '../guideConfig'; // <-- 1. IMPORTAMOS LA CONFIGURACIÓN
+
+export const prerender = false;
+
+const searchTerm = Astro.url.searchParams.get('q') || '';
+const searchType = Astro.url.searchParams.get('type') || 'professional';
+const lat = Astro.url.searchParams.get('lat');
+const lon = Astro.url.searchParams.get('lon');
+
+let searchResults: any[] | null = null;
+
+if (searchTerm) {
+    // 2. LA LLAMADA A LA FUNCIÓN RPC NO CAMBIA,
+    // YA QUE LA FUNCIÓN EN SÍ MISMA BUSCA EN LA TABLA 'profiles'
+    // Y ESA ES LA ÚNICA QUE NO TIENE PREFIJO.
+    const { data } = await supabase.rpc('search_profiles', {
+        search_term: searchTerm,
+        search_type: searchType,
+        user_lat: lat ? parseFloat(lat) : null,
+        user_lon: lon ? parseFloat(lon) : null
+    });
+    searchResults = data;
+}
+---
+<Layout title="Búsqueda Avanzada" description="Encuentra profesionales e instituciones de confianza.">
+    <div class="main-container">
+        <header class="page-header">
+            <a href="/" class="back-link">&larr; Volver al Inicio</a>
+            <h1>Búsqueda Avanzada</h1>
+            <p>Utiliza el buscador para encontrar exactamente lo que necesitas.</p>
+        </header>
+
+        <form id="search-form" method="GET" action="/buscar" class="search-form">
+            <div class="search-type-selector">
+                <button type="button" class="search-type-btn" data-type="professional">Profesionales</button>
+                <button type="button" class="search-type-btn" data-type="institution">Instituciones</button>
+            </div>
+            
+            <input type="hidden" name="type" id="search-type-input" value={searchType} />
+
+            <div class="search-bar">
+                <input type="text" name="q" id="search-term-input" placeholder="Buscar por nombre, especialidad..." value={searchTerm} />
+                <button type="submit">Buscar</button>
+            </div>
+
+            <div class="location-toggle-wrapper">
+                <label for="location-toggle" class="location-label">Ordenar por cercanía</label>
+                <label class="switch">
+                    <input type="checkbox" id="location-toggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </form>
+
+        <div id="results-container" class="results-container">
+            {searchResults ? (
+                searchResults.length > 0 ? (
+                    searchResults.map(result => (
+                        result.type === 'PROFESSIONAL' ? 
+                        <ProfessionalCard professional={result} /> : 
+                        <InstitutionCard institution={result} />
+                    ))
+                ) : (
+                    <p class="no-results">No se encontraron resultados para "<strong>{searchTerm}</strong>".</p>
+                )
+            ) : (
+                 <p class="no-results">Escribe en el buscador para encontrar profesionales o instituciones.</p>
+            )}
+        </div>
+    </div>
+</Layout>
+
+<script>
+    const typeSelector = document.querySelector('.search-type-selector');
+    const typeInput = document.getElementById('search-type-input') as HTMLInputElement;
+    const searchTermInput = document.getElementById('search-term-input') as HTMLInputElement;
+
+    function setActiveButton(type: string) {
+        document.querySelectorAll('.search-type-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.getAttribute('data-type') === type) {
+                btn.classList.add('active');
+            }
+        });
+        if (typeInput) typeInput.value = type;
+        if (searchTermInput) {
+             searchTermInput.placeholder = type === 'professional' ? 'Buscar por nombre, especialidad...' : 'Buscar por nombre o rubro...';
+        }
+    }
+
+    const currentType = new URLSearchParams(window.location.search).get('type') || 'professional';
+    setActiveButton(currentType);
+
+    typeSelector?.addEventListener('click', (e) => {
+        const target = e.target as HTMLButtonElement;
+        if (target.matches('.search-type-btn')) {
+            const type = target.dataset.type;
+            if (type) setActiveButton(type);
+        }
+    });
+
+    const locationToggle = document.getElementById('location-toggle') as HTMLInputElement;
+    const searchForm = document.getElementById('search-form') as HTMLFormElement;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('lat') && urlParams.has('lon')) {
+        locationToggle.checked = true;
+    }
+
+    locationToggle.addEventListener('change', () => {
+        const params = new URLSearchParams(window.location.search);
+        
+        if (locationToggle.checked) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    params.set('lat', position.coords.latitude.toString());
+                    params.set('lon', position.coords.longitude.toString());
+                    window.location.search = params.toString();
+                },
+                (error) => {
+                    alert('No se pudo obtener la ubicación. Por favor, asegúrate de dar permiso.');
+                    locationToggle.checked = false;
+                }
+            );
+        } else {
+            params.delete('lat');
+            params.delete('lon');
+            window.location.search = params.toString();
+        }
+    });
+</script>
+
+<style>
+.main-container { max-width: 800px; margin: 0 auto; padding: 2rem 1rem; }
+.page-header { text-align: center; margin-bottom: 2.5rem; }
+h1 { font-size: 2.5rem; font-weight: 800; color: var(--color-text-base); margin-bottom: 0.5rem; }
+.page-header p { font-size: 1.125rem; color: var(--color-text-muted); }
+.back-link { display: inline-block; margin-bottom: 1rem; color: var(--color-primary); text-decoration: none; font-weight: 500; }
+.search-type-selector { display: flex; justify-content: center; margin-bottom: 1.5rem; background-color: #f3f4f6; border-radius: 0.75rem; padding: 0.25rem; }
+.search-type-btn { flex: 1; padding: 0.75rem 1rem; border: none; background-color: transparent; border-radius: 0.5rem; font-size: 1rem; font-weight: 600; color: var(--color-text-muted); cursor: pointer; transition: all 0.2s ease-in-out; }
+.search-type-btn.active { background-color: var(--color-surface); color: var(--color-text-base); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-bar { display: flex; gap: 0.5rem; }
+.search-bar input { flex-grow: 1; padding: 0.8rem 1rem; font-size: 1rem; border: 1px solid var(--color-border); border-radius: 0.5rem; }
+.search-bar input:focus { outline: none; border-color: var(--color-primary); }
+.search-bar button { padding: 0.8rem 1.5rem; font-size: 1rem; font-weight: 600; background-color: var(--color-primary); color: white; border: none; border-radius: 0.5rem; cursor: pointer; }
+.results-container { display: flex; flex-direction: column; gap: 1.25rem; margin-top: 2rem; }
+.no-results { text-align: center; font-size: 1rem; color: var(--color-text-muted); padding: 2rem; background-color: #f3f4f6; border-radius: 0.75rem; }
+.location-toggle-wrapper { display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+.location-label { font-size: 0.875rem; font-weight: 500; color: var(--color-text-base); }
+.switch { position: relative; display: inline-block; width: 40px; height: 24px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+.slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+input:checked + .slider { background-color: var(--color-primary); }
+input:checked + .slider:before { transform: translateX(16px); }
+</style>

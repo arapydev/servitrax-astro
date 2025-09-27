@@ -1,0 +1,35 @@
+---
+// src/components/profile/InstitutionHeader.astro
+const { institution } = Astro.props;
+const isPremium = institution.listing_level === 'premium';
+const locationText = [institution.city, institution.country].filter(Boolean).join(', ');
+---
+<header class="profile-header">
+    <div class="header-main">
+        <img class="avatar" src={institution.avatar_url || 'https://placehold.co/128x128/EFEFEF/31343C?text=Logo'} alt={`Logo de ${institution.name}`} />
+        <div class="header-info">
+            <h1>{institution.name}</h1>
+            <p class="location">{locationText}</p>
+        </div>
+    </div>
+    {isPremium && (
+        <div class="badge teal">Institución Destacada</div>
+    )}
+</header>
+<style>
+/* Estilos similares al header de profesionales pero adaptados */
+.profile-header { display: flex; flex-direction: column; gap: 1.5rem; }
+.header-main { display: flex; align-items: center; gap: 1.5rem; }
+.avatar { width: 128px; height: 128px; border-radius: 0.75rem; object-fit: contain; background-color: #f9fafb; border: 1px solid var(--color-border); flex-shrink: 0; }
+.header-info { flex-grow: 1; }
+h1 { font-size: 2.25rem; font-weight: 800; color: var(--color-text-base); margin: 0; line-height: 1.2; }
+.location { font-size: 1.125rem; color: var(--color-text-muted); margin-top: 0.25rem; }
+.badge { display: inline-flex; align-self: flex-start; font-size: 0.875rem; font-weight: 600; padding: 0.4rem 0.8rem; border-radius: 9999px; }
+.badge.teal { background-color: #ccfbf1; color: #0f766e; }
+@media (max-width: 640px) {
+    .header-main { flex-direction: column; text-align: center; }
+    .avatar { width: 96px; height: 96px; }
+    h1 { font-size: 1.75rem; }
+    .badge { align-self: center; }
+}
+</style>

@@ -1,0 +1,46 @@
+---
+// src/components/Footer.astro
+import { GUIDE_NAME } from '../guideConfig'; // Importamos el nombre de la guía
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+    <div class="footer-content">
+        <p>&copy; {currentYear} {GUIDE_NAME}. Todos los derechos reservados.</p>
+        <p>
+            <a href="/terminos-y-condiciones">Términos y Condiciones</a>
+            <span class="separator">|</span>
+            <a href="/politica-de-privacidad">Política de Privacidad</a>
+        </p>
+    </div>
+</footer>
+
+<style>
+    .site-footer {
+        background-color: #f8f9fa; /* Un color de fondo muy claro */
+        border-top: 1px solid #e9ecef; /* Un borde sutil */
+        padding: 2rem 1rem;
+        margin-top: 3rem; /* Espacio para separarlo del contenido de arriba */
+        color: #6c757d; /* Un color de texto grisáceo */
+        font-size: 0.875rem;
+    }
+    .footer-content {
+        max-width: 800px; /* Ancho máximo similar al de tus perfiles */
+        margin: 0 auto;
+        text-align: center;
+    }
+    .footer-content p {
+        margin: 0.25rem 0;
+    }
+    .footer-content a {
+        color: #495057;
+        text-decoration: none;
+        transition: color 0.2s;
+    }
+    .footer-content a:hover {
+        color: var(--color-primary, #008080); /* Usa el color primario si está definido */
+    }
+    .separator {
+        margin: 0 0.5rem;
+    }
+</style>

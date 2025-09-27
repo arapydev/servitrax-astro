@@ -1,0 +1,111 @@
+---
+import { supabase } from '../../lib/supabase';
+import Layout from '../../layouts/Layout.astro';
+import ProfessionalCard from '../../components/ProfessionalCard.astro';
+import BackLink from '../../components/BackLink.astro';
+import { TABLES } from '../../guideConfig'; // <-- 1. IMPORTAMOS LA CONFIGURACIÓN
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+const lat = Astro.url.searchParams.get('lat');
+const lon = Astro.url.searchParams.get('lon');
+
+// 2. USAMOS LA VARIABLE EN LAS CONSULTAS
+const { data: category, error: categoryError } = await supabase
+    .from(TABLES.categories)
+    .select('id, name, parent_id')
+    .eq('slug', slug)
+    .single();
+
+if (!category) {
+    return Astro.redirect('/404');
+}
+
+let parentCategory = null;
+if (category.parent_id) {
+    const { data } = await supabase
+        .from(TABLES.categories)
+        .select('name, slug')
+        .eq('id', category.parent_id)
+        .single();
+    parentCategory = data;
+}
+
+const { data: professionals } = await supabase.rpc('search_profiles', {
+    category_slugs: [slug],
+    user_lat: lat ? parseFloat(lat) : null,
+    user_lon: lon ? parseFloat(lon) : null
+});
+---
+<Layout title={`Profesionales en ${category.name}`} description={`Encuentra profesionales en ${category.name}.`}>
+    <div class="main-container">
+        <header class="page-header">
+            {parentCategory && (
+                 <a href={`/guia/${parentCategory.slug}`} class="back-link">&larr; Volver a {parentCategory.name}</a>
+            )}
+            <h1>{category.name}</h1>
+            <p>Estos son los profesionales disponibles en esta especialidad.</p>
+        </header>
+
+        <div class="location-feature">
+            <button id="sort-by-location-btn" class="location-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="location-icon"><path fill-rule="evenodd" d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.1.4-.27.61-.473A10.6 10.6 0 0012.3 16.5a10.6 10.6 0 002.226-2.52c.52-.892.855-1.908.997-2.981A8 8 0 102 11a7.959 7.959 0 00.822 3.655c.143 1.073.477 2.09.997 2.981.65.983 1.39 1.844 2.226 2.52.21.203.424.373.61.473.097.052.192.1.28.14l.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z" clip-rule="evenodd" /></svg>
+                Ordenar por Cercanía
+            </button>
+        </div>
+
+        <main id="professionals-list" class="professionals-list">
+            {professionals && professionals.length > 0 ? (
+                professionals.map((prof: any) => <ProfessionalCard professional={prof} />)
+            ) : (
+                <p class="no-results">No se encontraron profesionales para esta especialidad.</p>
+            )}
+        </main>
+    </div>
+</Layout>
+
+<script>
+    const locationBtn = document.getElementById('sort-by-location-btn');
+    const urlParams = new URLSearchParams(window.location.search);
+
+    if (urlParams.has('lat') && urlParams.has('lon') && locationBtn) {
+        locationBtn.classList.add('active');
+        locationBtn.textContent = 'Ordenando por Cercanía';
+    }
+
+    locationBtn?.addEventListener('click', () => {
+        if (locationBtn.classList.contains('active')) {
+            urlParams.delete('lat');
+            urlParams.delete('lon');
+            window.location.search = urlParams.toString();
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                urlParams.set('lat', position.coords.latitude.toString());
+                urlParams.set('lon', position.coords.longitude.toString());
+                window.location.search = urlParams.toString();
+            },
+            (error) => {
+                alert('No se pudo obtener la ubicación. Por favor, asegúrate de dar permiso.');
+            }
+        );
+    });
+</script>
+
+<style>
+.main-container { max-width: 800px; margin: 0 auto; padding: 2rem 1rem; min-height: calc(100vh - 150px); }
+.page-header { text-align: center; margin-bottom: 2rem; }
+.back-link { display: inline-block; margin-bottom: 1rem; color: var(--color-primary); text-decoration: none; font-weight: 500; }
+h1 { font-size: 2.5rem; font-weight: 800; color: #111827; margin-bottom: 0.5rem; }
+.page-header p { font-size: 1.125rem; color: #4b5563; }
+.professionals-list { display: flex; flex-direction: column; gap: 1.25rem; }
+.no-results { text-align: center; font-size: 1rem; color: var(--color-text-muted); padding: 2rem; background-color: #f3f4f6; border-radius: 0.75rem; }
+.location-feature { text-align: center; margin-bottom: 2.5rem; }
+.location-btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.5rem; font-size: 1rem; font-weight: 600; background-color: var(--color-surface); color: var(--color-primary); border: 1px solid var(--color-primary); border-radius: 0.5rem; cursor: pointer; transition: all 0.2s; }
+.location-btn:hover { background-color: #f0fdfa; }
+.location-btn.active { background-color: var(--color-primary); color: white; }
+.location-icon { width: 1.25rem; height: 1.25rem; }
+</style>

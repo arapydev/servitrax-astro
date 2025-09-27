@@ -1,0 +1,52 @@
+---
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+const { article } = Astro.props;
+
+const dateToFormat = article.published_at || article.created_at;
+const formattedDate = format(new Date(dateToFormat), "d MMMM, yyyy", { locale: es });
+
+// --- INICIO DE LA MODIFICACIÓN ---
+// 1. Añadimos el tipo 'string | null' al parámetro 'tag'.
+const getTagColor = (tag: string | null) => {
+    if (!tag) return '#4b5563'; // Color por defecto si no hay tag
+    switch (tag) {
+        case 'promociones': return '#1d4ed8';
+        case 'eventos': return '#7e22ce';
+        case 'destacadas': return '#b45309';
+        case 'entrevistas': return '#15803d';
+        default: return '#4b5563'; // general
+    }
+}
+// --- FIN DE LA MODIFICACIÓN ---
+const tagColor = getTagColor(article.tag);
+---
+<a href={`/noticias/${article.slug}`} class="card-link">
+    <div class="card">
+        {article.cover_image_url && (
+            <img src={article.cover_image_url} alt={`Imagen para ${article.title}`} class="card-image"/>
+        )}
+        <div class="card-content">
+            {/* 2. Solo mostramos el div del tag si 'article.tag' existe. */}
+            {article.tag && (
+                <div class="tag" style={`background-color: ${tagColor};`}>
+                    {article.tag.charAt(0).toUpperCase() + article.tag.slice(1)}
+                </div>
+            )}
+            <h3 class="title">{article.title}</h3>
+            {article.summary && <p class="summary">{article.summary}</p>}
+            <p class="date">{formattedDate}</p>
+        </div>
+    </div>
+</a>
+<style>
+.card-link { text-decoration: none; color: inherit; display: block; height: 100%; }
+.card { background-color: white; border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.06); overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; height: 100%; display: flex; flex-direction: column;}
+.card:hover { transform: translateY(-4px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1); }
+.card-image { width: 100%; height: 180px; object-fit: cover; }
+.card-content { padding: 1.5rem; flex-grow: 1; display: flex; flex-direction: column; }
+.tag { display: inline-block; padding: 0.25rem 0.75rem; color: white; border-radius: 9999px; font-weight: 600; font-size: 0.75rem; margin-bottom: 0.75rem; align-self: flex-start; }
+.title { font-size: 1.25rem; font-weight: 700; color: #1f2937; margin: 0 0 0.5rem; }
+.summary { font-size: 1rem; color: #4b5563; margin-bottom: 1rem; flex-grow: 1; }
+.date { font-size: 0.875rem; color: #6b7280; margin-top: auto; }
+</style>

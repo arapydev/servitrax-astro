@@ -1,0 +1,44 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="Sin Conexión" description="Parece que no tienes conexión a internet en este momento.">
+    <div class="offline-container">
+        <svg xmlns="http://www.w3.org/2000/svg" class="offline-icon" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M21.99 11.07L20.93 10l-1.42 1.42-1.06-1.06-1.42 1.42-1.06-1.06-1.42 1.42-1.06-1.06-1.42 1.42-1.06-1.06-1.42 1.42-1.06-1.06L5.07 10l-1.06 1.07L1 14.13l1.06 1.06 1.42-1.42 1.06 1.06 1.42-1.42 1.06 1.06 1.42-1.42 1.06 1.06 1.42-1.42 1.06 1.06 1.42-1.42 1.06 1.06L20.93 14l1.06-1.07-1.06-1.06zM22 5h-2.12l-2.54 2.54.88.88c.45-.23.96-.34 1.49-.34 1.66 0 3.09 1.01 3.66 2.45l1.52-.65C23.67 7.7 23 5.82 22 5zM2.12 7H0v5.82c1-.18 1.67-1.48 2.4-2.87l1.52.65C3.33 11.52 1.9 13.51 0 14.37V22h14.37c-1.51-1.9-1.52-3.33-.65-4.18l1.52.65c-1.39.73-2.69 1.4-2.87 2.4H2V9h17.88l-2-2H2.12z"/>
+        </svg>
+        <h1>Estás sin conexión</h1>
+        <p>
+            Parece que no tienes acceso a internet. Podrás seguir navegando por las
+            páginas que ya has visitado, pero el contenido nuevo no estará disponible
+            hasta que recuperes la conexión.
+        </p>
+    </div>
+</Layout>
+<style>
+    .offline-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        min-height: calc(100vh - 200px); /* Ocupa la pantalla menos los navbars */
+        padding: 2rem;
+    }
+    .offline-icon {
+        width: 64px;
+        height: 64px;
+        color: var(--color-text-muted);
+        margin-bottom: 1.5rem;
+    }
+    h1 {
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--color-text-base);
+        margin-bottom: 0.5rem;
+    }
+    p {
+        max-width: 500px;
+        color: var(--color-text-muted);
+        line-height: 1.6;
+    }
+</style>

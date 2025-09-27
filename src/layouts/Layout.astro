@@ -1,0 +1,76 @@
+---
+import Navbar from '../components/Navbar.astro';
+import BottomNavbar from '../components/BottomNavbar.astro';
+import Footer from '../components/Footer.astro'; // <-- 1. IMPORTAMOS EL FOOTER
+
+interface Props {
+    title: string;
+    description: string;
+    ogImage?: string;
+    ogUrl?: string;
+}
+
+const { title, description, ogImage, ogUrl } = Astro.props;
+const themeColor = '#008080';
+---
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="description" content={description} />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+        <meta name="generator" content={Astro.generator} />
+        <title>{title}</title>
+
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        {ogUrl && <meta property="og:url" content={ogUrl} />}
+        {ogImage && <meta property="og:image" content={ogImage} />}
+        <meta property="og:type" content="website" />
+
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="theme-color" content={themeColor} />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    </head>
+    <body>
+        <Navbar />
+        <slot />
+        <Footer /> {/* <-- 2. AÑADIMOS EL COMPONENTE AQUÍ */}
+        <BottomNavbar />
+    </body>
+</html>
+<style is:global>
+:root {
+    --color-primary: #008080;
+    --color-primary-hover: #006666;
+    --color-text-base: #374151;
+    --color-text-muted: #6b7280;
+    --color-background: #f9fafb;
+    --color-surface: #ffffff;
+    --color-border: #e5e7eb;
+}
+html {
+    font-family: system-ui, sans-serif;
+    background: var(--color-background);
+    color: var(--color-text-base);
+}
+body {
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+}
+@media (max-width: 768px) {
+    .main-container {
+        width: 100%;
+        padding: 1rem;
+        box-sizing: border-box;
+    }
+    .profile-card {
+        padding: 1.5rem;
+    }
+    body {
+        padding-bottom: 60px;
+    }
+}
+</style>

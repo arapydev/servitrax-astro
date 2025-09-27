@@ -1,0 +1,76 @@
+---
+// src/components/InstallPwaButton.astro
+---
+<button id="pwa-install-button" class="pwa-install-btn" style="display: none;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="icon">
+        <path d="M5 4h14v2H5zm0 10h4v6h6v-6h4l-7-7-7 7z"/>
+    </svg>
+    Instalar App
+</button>
+
+<script>
+    // CORRECCIÓN: Se añade un tipo para el evento de instalación para que TypeScript esté contento.
+    interface BeforeInstallPromptEvent extends Event {
+        readonly platforms: string[];
+        readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+        prompt(): Promise<void>;
+    }
+
+    const installButton = document.getElementById('pwa-install-button');
+    let deferredPrompt: BeforeInstallPromptEvent | null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e as BeforeInstallPromptEvent;
+        if (installButton) {
+            installButton.style.display = 'inline-flex';
+        }
+    });
+
+    // CORRECCIÓN: Se añade una comprobación para asegurar que 'installButton' no es nulo.
+    if (installButton) {
+        installButton.addEventListener('click', async () => {
+            if (!deferredPrompt) {
+                return;
+            }
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            console.log(`User response to the install prompt: ${outcome}`);
+            deferredPrompt = null;
+            installButton.style.display = 'none';
+        });
+    }
+
+    window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        if (installButton) {
+            installButton.style.display = 'none';
+        }
+        console.log('PWA was installed');
+    });
+</script>
+
+<style>
+.pwa-install-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--color-primary);
+    background-color: var(--color-surface);
+    color: var(--color-primary);
+    font-weight: 600;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.875rem; /* Un poco más pequeño para que encaje bien */
+}
+.pwa-install-btn:hover {
+    background-color: var(--color-primary);
+    color: var(--color-surface);
+}
+.icon {
+    width: 1.25em;
+    height: 1.25em;
+}
+</style>

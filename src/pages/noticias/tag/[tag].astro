@@ -1,0 +1,59 @@
+---
+import { supabase } from '../../../lib/supabase';
+import Layout from '../../../layouts/Layout.astro';
+import ArticleCard from '../../../components/ArticleCard.astro';
+import { TABLES } from '../../../guideConfig'; // 1. IMPORTAMOS LA CONFIGURACIÓN
+
+// 2. CONFIGURAMOS LA PÁGINA COMO DINÁMICA (SSR)
+export const prerender = false;
+// Se elimina getStaticPaths
+
+const { tag } = Astro.params;
+
+// 3. USAMOS LA VARIABLE PARA LA CONSULTA
+const { data: posts, error } = await supabase
+    .from(TABLES.posts)
+    .select('*')
+    .eq('status', 'published')
+    .eq('tag', tag)
+    .order('published_at', { ascending: false });
+
+const allTags = ['promociones', 'eventos', 'destacadas', 'entrevistas', 'general'];
+---
+<Layout title={`Noticias sobre ${tag}`} description={`Noticias y Novedades sobre ${tag}.`}>
+<div class="main-container">
+    <header class="page-header">
+        <h1>Noticias y Novedades</h1>
+        <p>Mostrando artículos con el tag: <strong>{tag}</strong></p>
+    </header>
+
+    <nav class="filter-bar">
+        <a href="/noticias" class="filter-chip">Todos</a>
+        {allTags.map(t => (
+            <a href={`/noticias/tag/${t}`} class:list={['filter-chip', { 'active': t === tag }]}>
+                {t.charAt(0).toUpperCase() + t.slice(1)}
+            </a>
+        ))}
+    </nav>
+
+    <main class="articles-grid">
+        {posts && posts.length > 0 ? (
+            posts.map(post => <ArticleCard article={post} />)
+        ) : (
+            <p class="no-results">No hay noticias para este tag.</p>
+        )}
+    </main>
+</div>
+</Layout>
+<style>
+/* Los estilos se mantienen exactamente iguales, sin cambios. */
+.main-container { max-width: 1200px; margin: 0 auto; padding: 2rem 1rem; }
+.page-header { text-align: center; margin-bottom: 2.5rem; }
+h1 { font-size: 2.5rem; font-weight: 800; color: #111827; }
+.filter-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-bottom: 3rem; }
+.filter-chip { padding: 0.5rem 1rem; border-radius: 9999px; background-color: #f3f4f6; color: #374151; text-decoration: none; font-weight: 600; transition: all 0.2s; }
+.filter-chip:hover { background-color: #e5e7eb; }
+.filter-chip.active { background-color: var(--color-primary); color: white; }
+.articles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2rem; }
+.no-results { text-align: center; font-size: 1rem; color: #6b7280; padding: 2rem; background-color: #f3f4f6; border-radius: 0.75rem; grid-column: 1 / -1; }
+</style>

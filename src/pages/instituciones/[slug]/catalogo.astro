@@ -1,0 +1,155 @@
+---
+import { supabase } from '../../../lib/supabase';
+import { TABLES } from '../../../guideConfig';
+import Layout from '../../../layouts/Layout.astro';
+import BackLink from '../../../components/BackLink.astro';
+import ProductCardList from '../../../components/ProductCardList.astro';
+
+export const prerender = false;
+const { slug } = Astro.params;
+
+if (!slug) {
+    return Astro.redirect('/404');
+}
+
+const { data: profile } = await supabase
+    .from(TABLES.profiles)
+    .select('id, name, type, slug') 
+    .eq('slug', slug)
+    .single();
+
+if (!profile) {
+    return Astro.redirect('/404');
+}
+
+const { data: allProducts, error } = await supabase
+    .from(TABLES.products)
+    .select('*')
+    .eq('profile_id', profile.id)
+    .order('name', { ascending: true });
+
+if (error) {
+    console.error("Error fetching products:", error.message);
+}
+
+const products = allProducts || [];
+---
+
+<Layout title={`Catálogo de Productos de ${profile.name}`}>
+    <div class="main-container">
+        <main class="catalog-card">
+            <BackLink href={`/instituciones/${slug}`} text={`Volver al perfil de ${profile.name}`} />
+            <h1>Productos de {profile.name}</h1>
+
+            <section class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Todos los Productos</h2>
+                    <div class="sort-container">
+                        <label for="sort-select">Ordenar por:</label>
+                        <select id="sort-select" class="sort-select">
+                            <option value="alpha-asc">Alfabético (A-Z)</option>
+                            <option value="price-desc">Precio (Mayor a menor)</option>
+                            <option value="price-asc">Precio (Menor a mayor)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div id="product-list" class="product-list">
+                    {products.map(product => (
+                        <div class="product-item" data-name={product.name.toLowerCase()} data-price={product.price}>
+                            {/* --- INICIO DE LA CORRECCIÓN --- */}
+                            <ProductCardList product={product} profileSlug={profile.slug} profileType={profile.type} />
+                            {/* --- FIN DE LA CORRECCIÓN --- */}
+                        </div>
+                    ))}
+                </div>
+            </section>
+        </main>
+    </div>
+</Layout>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const sortSelect = document.getElementById('sort-select') as HTMLSelectElement;
+        const productList = document.getElementById('product-list');
+
+        if (sortSelect && productList) {
+            function parsePrice(priceString: string | null | undefined): number {
+                if (!priceString) return 0;
+                const cleaned = priceString.replace(/\D/g, '');
+                return parseInt(cleaned, 10) || 0;
+            }
+
+            function sortProducts() {
+                const sortValue = sortSelect.value;
+                const products = Array.from(productList!.children) as HTMLElement[];
+
+                products.sort((a, b) => {
+                    const nameA = a.dataset.name || '';
+                    const nameB = b.dataset.name || '';
+                    const priceA = parsePrice(a.dataset.price);
+                    const priceB = parsePrice(b.dataset.price);
+
+                    switch (sortValue) {
+                        case 'price-desc':
+                            return priceB - priceA;
+                        case 'price-asc':
+                            return priceA - priceB;
+                        case 'alpha-asc':
+                        default:
+                            return nameA.localeCompare(nameB);
+                    }
+                });
+
+                productList!.innerHTML = '';
+                products.forEach(product => productList!.appendChild(product));
+            }
+
+            sortSelect.addEventListener('change', sortProducts);
+        }
+    });
+</script>
+
+<style>
+    .main-container {
+        display: flex;
+        justify-content: center;
+        padding: 2rem 1rem;
+    }
+    .catalog-card {
+        width: 100%;
+        max-width: 800px;
+        background: var(--color-surface);
+        padding: 2.5rem;
+        border-radius: 1rem;
+        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    }
+    h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 2rem; }
+    .section { margin-bottom: 1rem; }
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .section-title { font-size: 1.75rem; font-weight: 700; }
+    .product-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    .sort-container {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .sort-select {
+        padding: 0.5rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--color-border);
+        background-color: var(--color-surface);
+        font-size: 1rem;
+    }
+</style>

@@ -1,0 +1,33 @@
+---
+// src/components/BackLink.astro
+---
+<div id="back-link-container" class="back-link-wrapper">
+    <a id="back-link" href="#">&larr; Volver</a>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const container = document.getElementById('back-link-container');
+        const link = document.getElementById('back-link') as HTMLAnchorElement;
+        
+        // CORRECCIÓN: Comprobamos que 'container' y 'link' no sean nulos
+        // antes de intentar usarlos.
+        if (container && link && document.referrer && new URL(document.referrer).origin === window.location.origin) {
+            link.href = document.referrer;
+            container.style.display = 'block';
+        }
+    });
+</script>
+<style>
+.back-link-wrapper {
+    display: none; /* Oculto por defecto */
+    margin-bottom: 1.5rem;
+}
+#back-link {
+    color: var(--color-primary);
+    text-decoration: none;
+    font-weight: 600;
+}
+#back-link:hover {
+    text-decoration: underline;
+}
+</style>
